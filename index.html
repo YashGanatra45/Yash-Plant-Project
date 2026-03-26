@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PlantShop – Buy Plants Online</title>
+
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/html5-qrcode@2.3.10/html5-qrcode.min.js"></script>
+
+  <style>
+    :root{--green:#2e7d32;}
+    *{box-sizing:border-box;font-family:Inter;}
+    body{margin:0;background:url('https://images.pexels.com/photos/807598/pexels-photo-807598.jpeg') no-repeat center/cover fixed;}
+    header{background:rgba(255,255,255,0.95);position:sticky;top:0;z-index:10;}
+    .nav{display:flex;align-items:center;gap:12px;padding:12px;}
+    .logo{font-weight:800;color:var(--green);font-size:20px;}
+    .menu a{margin-right:10px;cursor:pointer;font-weight:600;}
+    .search{flex:1;position:relative;}
+    .search input{width:100%;padding:8px 12px;border-radius:20px;border:1px solid #ccc;}
+    .btn{padding:8px 12px;border-radius:8px;border:none;cursor:pointer;font-size:14px;}
+    .primary{background:var(--green);color:#fff;}
+    .ghost{background:#e8f5e9;}
+    .container{max-width:1200px;margin:auto;padding:16px;background:rgba(255,255,255,0.88);border-radius:16px;}
+    .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:12px;}
+    .card{background:#fff;border-radius:14px;box-shadow:0 6px 14px rgba(0,0,0,.15);overflow:hidden;transition:.3s;text-align:center;}
+    .card:hover{transform:translateY(-6px);box-shadow:0 14px 30px rgba(0,0,0,.25);}
+    .card img{width:100%;height:120px;object-fit:cover;}
+    .p{padding:8px;font-size:14px;}
+    .card .btn{padding:6px 10px;font-size:13px;border-radius:8px;}
+    .page{display:none;}
+    .active{display:block;}
+    footer{text-align:center;padding:20px;background:rgba(255,255,255,0.95);margin-top:20px;}
+    ul{padding-left:18px;}
+    #searchBack{margin-bottom:12px;display:none;}
+  </style>
+</head>
+
+<body>
+
+<header>
+  <div class="nav">
+    <div class="logo">🌱 PlantShop</div>
+    <div class="menu">
+      <a onclick="go('home')">Home</a>
+      <a onclick="go('scanner')">Scan QR</a>
+      <a onclick="go('cart')">Cart (<span id="cartCount">0</span>)</a>
+    </div>
+    <div class="search">
+      <input id="searchInput" placeholder="Search plants" oninput="filterProducts(this.value)">
+    </div>
+    <button class="btn primary" onclick="go('login')">Login</button>
+  </div>
+</header>
+
+<!-- LOGIN -->
+<section class="page active" id="login">
+  <div class="container">
+    <h2>Login</h2>
+    <input class="btn ghost" style="width:100%" placeholder="Email"><br><br>
+    <input class="btn ghost" style="width:100%" type="password" placeholder="Password"><br><br>
+    <button class="btn primary" onclick="go('home')">Login</button>
+  </div>
+</section>
+
+<!-- HOME -->
+<section class="page" id="home">
+  <div class="container">
+    <h2>Our Plants Collection</h2>
+    <!-- Back button for search -->
+    <button id="searchBack" class="btn ghost" onclick="clearSearch()">⬅ Back to all plants</button>
+    <div class="grid" id="products"></div>
+  </div>
+</section>
+
+<!-- PRODUCT -->
+<section class="page" id="product">
+  <div class="container">
+    <button class="btn ghost" onclick="go('home')">⬅ Back</button><br><br>
+    <img id="pImg" style="max-width:350px;border-radius:14px"><br><br>
+    <h2 id="pName"></h2>
+    <p id="pDesc"></p>
+    <ul id="pDetails"></ul>
+    <h3 id="pPrice"></h3>
+    <button class="btn primary" onclick="addToCart(activeProduct)">Add to Cart</button>
+  </div>
+</section>
+
+<!-- CART -->
+<section class="page" id="cart">
+  <div class="container">
+    <button class="btn ghost" onclick="go('home')">⬅ Back</button>
+    <h2>Your Cart</h2>
+    <div id="cartItems"></div>
+    <h3>Total ₹<span id="total">0</span></h3>
+    <button class="btn primary" onclick="go('address')">Proceed</button>
+  </div>
+</section>
+
+<!-- ADDRESS -->
+<section class="page" id="address">
+  <div class="container">
+    <h2>Delivery Address</h2>
+    <input class="btn ghost" style="width:100%" placeholder="Full Name"><br><br>
+    <input class="btn ghost" style="width:100%" placeholder="Address"><br><br>
+    <button class="btn primary" onclick="go('payment')">Continue</button>
+  </div>
+</section>
+
+<!-- PAYMENT -->
+<section class="page" id="payment">
+  <div class="container">
+    <h2>Payment</h2>
+    <button class="btn ghost" style="width:100%">UPI</button><br><br>
+    <button class="btn primary" onclick="alert('Order Placed Successfully 🌱')">Pay Now</button>
+  </div>
+</section>
+
+<!-- QR SCANNER -->
+<section class="page" id="scanner">
+  <div class="container">
+    <h2>Scan Plant QR</h2>
+    <button class="btn primary" onclick="startCamera()">Scan with Camera</button>
+    <input type="file" accept="image/*" onchange="scanFile(this.files[0])" class="btn ghost"><br><br>
+    <div id="reader" style="max-width:350px;"></div>
+  </div>
+</section>
+
+<footer>© PlantShop</footer>
+
+<script>
+const data=[
+{id:'aloe',name:'Aloe Vera',price:299,img:'img/1200px-Aloe_Vera.jpg',desc:'Medicinal plant',category:'Indoor',watering:'2–3 times/week',sunlight:'Partial',pot:'6–8 inches',growth:'Slow'},
+{id:'rose',name:'Rose',price:199,img:'https://images.pexels.com/photos/56866/garden-rose-red-pink-56866.jpeg',desc:'Flowering plant',category:'Outdoor',watering:'3–4 times/week',sunlight:'Full',pot:'6–10 inches',growth:'Medium'},
+{id:'money',name:'Money Plant',price:149,img:'https://images.pexels.com/photos/6208086/pexels-photo-6208086.jpeg',desc:'Indoor plant',category:'Indoor',watering:'2 times/week',sunlight:'Partial',pot:'4–6 inches',growth:'Medium'},
+{id:'bamboo',name:'Lucky Bamboo',price:249,img:'img/LuckyBamboo.jpeg',desc:'Good luck plant',category:'Indoor',watering:'1–2 times/week',sunlight:'Low',pot:'5–7 inches',growth:'Slow'},
+{id:'tulsi',name:'Tulsi',price:99,img:'img/Tulsi_or_Tulasi_Holy_basil.jpg',desc:'Holy plant',category:'Indoor',watering:'2–3 times/week',sunlight:'Partial',pot:'4–6 inches',growth:'Slow'},
+{id:'cactus',name:'Cactus',price:129,img:'img/Cactus.jpeg',desc:'Low maintenance',category:'Indoor',watering:'Once/week',sunlight:'Full',pot:'4–6 inches',growth:'Slow'},
+{id:'fern',name:'Fern',price:179,img:'img/fern.jpg',desc:'Green decorative',category:'Indoor',watering:'3 times/week',sunlight:'Partial',pot:'6 inches',growth:'Medium'},
+{id:'bonsai',name:'Bonsai',price:599,img:'img/bonsai.jpeg',desc:'Miniature tree',category:'Indoor',watering:'2 times/week',sunlight:'Partial',pot:'5–7 inches',growth:'Slow'},
+{id:'orchid',name:'Orchid',price:349,img:'https://images.pexels.com/photos/1407305/pexels-photo-1407305.jpeg',desc:'Elegant flower',category:'Indoor',watering:'2 times/week',sunlight:'Indirect',pot:'5–6 inches',growth:'Medium'},
+{id:'snake',name:'Snake Plant',price:259,img:'https://images.pexels.com/photos/5699665/pexels-photo-5699665.jpeg',desc:'Air purifier',category:'Indoor',watering:'Once/week',sunlight:'Partial',pot:'6 inches',growth:'Slow'},
+{id:'areca',name:'Areca Palm',price:399,img:'img/arecapalm.jpeg',desc:'Indoor palm',category:'Indoor',watering:'2–3 times/week',sunlight:'Partial',pot:'6–10 inches',growth:'Medium'},
+{id:'jade',name:'Jade Plant',price:199,img:'https://images.pexels.com/photos/1400375/pexels-photo-1400375.jpeg',desc:'Money luck',category:'Indoor',watering:'2 times/week',sunlight:'Indirect',pot:'4–6 inches',growth:'Slow'},
+{id:'lavender',name:'Lavender',price:279,img:'img/lavender1.jpg',desc:'Aromatic',category:'Outdoor',watering:'3 times/week',sunlight:'Full',pot:'6–8 inches',growth:'Medium'},
+{id:'mint',name:'Mint',price:89,img:'img/Mint-leaves-2007.jpg',desc:'Herb plant',category:'Indoor',watering:'3 times/week',sunlight:'Partial',pot:'4–6 inches',growth:'Fast'},
+{id:'lemon',name:'Lemon Plant',price:349,img:'https://images.pexels.com/photos/807598/pexels-photo-807598.jpeg',desc:'Fruit plant',category:'Outdoor',watering:'3 times/week',sunlight:'Full',pot:'8–10 inches',growth:'Medium'},
+{id:'hibiscus',name:'Hibiscus',price:179,img:'img/hibiscus.jpeg',desc:'Beautiful flowering plant',category:'Outdoor',watering:'3 times/week',sunlight:'Full',pot:'6–8 inches',growth:'Medium'},
+{id:'marigold',name:'Marigold',price:129,img:'img/marigold.jpg',desc:'Bright flowering plant',category:'Outdoor',watering:'3 times/week',sunlight:'Full',pot:'5–7 inches',growth:'Fast'},
+{id:'palm',name:'Parlor Palm',price:399,img:'img/parlorplam.jpg',desc:'Indoor decorative palm',category:'Indoor',watering:'2 times/week',sunlight:'Indirect',pot:'6–8 inches',growth:'Medium'},
+{id:'begonia',name:'Begonia',price:199,img:'img/begonia.jpg',desc:'Colorful foliage',category:'Indoor',watering:'2 times/week',sunlight:'Partial',pot:'4–6 inches',growth:'Medium'},
+{id:'geranium',name:'Geranium',price:149,img:'img/geranium.jpg',desc:'Flowering plant',category:'Outdoor',watering:'3 times/week',sunlight:'Full',pot:'5–7 inches',growth:'Medium'},
+{id:'azalea',name:'Azalea',price:299,img:'https://images.pexels.com/photos/1204641/pexels-photo-1204641.jpeg',desc:'Shrub flowering plant',category:'Outdoor',watering:'3 times/week',sunlight:'Full',pot:'6–8 inches',growth:'Medium'},
+{id:'camellia',name:'Camellia',price:349,img:'img/camellia.jpg',desc:'Beautiful flower',category:'Outdoor',watering:'2–3 times/week',sunlight:'Partial',pot:'6–8 inches',growth:'Medium'},
+{id:'lavish',name:'Lavish Fern',price:279,img:'img/levishfern.jpeg',desc:'Green decorative fern',category:'Indoor',watering:'3 times/week',sunlight:'Partial',pot:'6 inches',growth:'Medium'}
+];
+
+let cart=[],activeProduct;
+const productsDiv=document.getElementById('products');
+const searchBackBtn=document.getElementById('searchBack');
+
+function renderProducts(list){
+  productsDiv.innerHTML='';
+  list.forEach(p=>{
+    productsDiv.innerHTML+=`
+      <div class="card">
+        <img src="${p.img}">
+        <div class="p">
+          <b>${p.name}</b><br>
+          ₹${p.price}<br><br>
+          <button class="btn ghost" onclick="openProduct('${p.id}')">View</button>
+        </div>
+      </div>`;
+  });
+}
+
+renderProducts(data);
+
+function go(id){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+function openProduct(id){
+  activeProduct=data.find(x=>x.id===id);
+  pImg.src=activeProduct.img;
+  pName.innerText=activeProduct.name;
+  pDesc.innerText=activeProduct.desc;
+  pPrice.innerText='₹'+activeProduct.price;
+  pDetails.innerHTML=`
+    <li><b>Category:</b> ${activeProduct.category}</li>
+    <li><b>Watering:</b> ${activeProduct.watering}</li>
+    <li><b>Sunlight:</b> ${activeProduct.sunlight}</li>
+    <li><b>Pot Size:</b> ${activeProduct.pot}</li>
+    <li><b>Growth:</b> ${activeProduct.growth}</li>
+  `;
+  go('product');
+}
+
+function addToCart(p){
+  cart.push(p);
+  cartCount.innerText=cart.length;
+  renderCart();
+}
+
+function renderCart(){
+  cartItems.innerHTML='';
+  let t=0;
+  cart.forEach(p=>{
+    t+=p.price;
+    cartItems.innerHTML+=`<div>${p.name} - ₹${p.price}</div>`;
+  });
+  total.innerText=t;
+}
+
+// SEARCH
+function filterProducts(q){
+  if(q.trim() === ''){
+    searchBackBtn.style.display='none';
+    renderProducts(data);
+    return;
+  }
+  searchBackBtn.style.display='inline-block';
+  renderProducts(data.filter(p=>p.name.toLowerCase().includes(q.toLowerCase())));
+}
+
+function clearSearch(){
+  document.getElementById('searchInput').value='';
+  searchBackBtn.style.display='none';
+  renderProducts(data);
+}
+
+// UNIVERSAL QR SCANNER
+let html5QrScanner;
+function startCamera(){
+  const readerDiv = document.getElementById('reader');
+  if(html5QrScanner){
+    html5QrScanner.stop().then(()=>html5QrScanner.clear());
+  }
+  html5QrScanner = new Html5Qrcode("reader");
+
+  html5QrScanner.start(
+    { facingMode: "environment" },
+    { fps:10, qrbox:250 },
+    qrMessage=>{
+      html5QrScanner.stop().then(()=>html5QrScanner.clear());
+      const plant = data.find(p=>p.id===qrMessage);
+      if(plant) openProduct(plant.id);
+      else alert("❌ QR code not recognized as a Plant!");
+    },
+    errorMessage=>{}
+  ).catch(err=>alert("Camera error: "+err));
+}
+
+function scanFile(file){
+  Html5Qrcode.scanFile(file,true).then(qrMessage=>{
+    const plant = data.find(p=>p.id===qrMessage);
+    if(plant) openProduct(plant.id);
+    else alert("❌ QR code not recognized as a Plant!");
+  }).catch(err=>{
+    alert("No QR code detected in this file.");
+    console.error(err);
+  });
+}
+</script>
+
+</body>
+</html>
