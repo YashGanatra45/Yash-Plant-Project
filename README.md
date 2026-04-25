@@ -66,13 +66,7 @@ http://localhost/Plant-Website
 
 🌍 Online payment gateway integration
 
-📦 Order tracking system
-
-👨‍💼 Admin dashboard
-
 🔍 Search and filter functionality
-
-❤️ Wishlist feature
 
 🤝 Contributing
 
